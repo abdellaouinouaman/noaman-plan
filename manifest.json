@@ -1,0 +1,17 @@
+﻿{
+  "name": "N.net PLAN",
+  "short_name": "N.net PLAN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070d1f",
+  "theme_color": "#070d1f",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a1227'/%3E%3Cpath fill='%23ff6b1a' d='M37 8 15 36h15l-3 20 22-28H34l3-20z'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
