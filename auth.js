@@ -1,43 +1,69 @@
-const AUTH_CREDS_KEY = 'noaman_plan_credentials';
-const AUTH_SESSION_KEY = 'noaman_plan_logged_in';
+﻿import {
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  onAuthStateChanged,
+  updateProfile
+} from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+import { auth, googleProvider, db } from "./firebase-config.js";
 
-// Redirect to planner.html if already signed in
-if (localStorage.getItem(AUTH_SESSION_KEY) === 'true') {
-  window.location.replace('planner.html');
+async function ensureUserProfile(user) {
+  const userRef = doc(db, "users", user.uid);
+  await setDoc(
+    userRef,
+    {
+      uid: user.uid,
+      email: user.email || "",
+      displayName: user.displayName || user.email?.split("@")[0] || "Friend",
+      photoURL: user.photoURL || "",
+      lastLoginAt: serverTimestamp()
+    },
+    { merge: true }
+  );
 }
 
-function getCredentials() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(AUTH_CREDS_KEY));
-    if (saved && saved.username && saved.password) return saved;
-  } catch {}
-  return { username: 'noaman', password: '1234' };
+export async function loginWithEmail(email, password) {
+  const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  await ensureUserProfile(cred.user);
+  return cred.user;
 }
 
-const loginForm = document.getElementById('loginForm');
-const loginUsername = document.getElementById('loginUsername');
-const loginPassword = document.getElementById('loginPassword');
-const togglePasswordBtn = document.getElementById('togglePasswordBtn');
-const loginErrorMsg = document.getElementById('loginErrorMsg');
-
-togglePasswordBtn.addEventListener('click', () => {
-  const isHidden = loginPassword.type === 'password';
-  loginPassword.type = isHidden ? 'text' : 'password';
-  togglePasswordBtn.textContent = isHidden ? 'Hide' : 'Show';
-});
-
-loginForm.addEventListener('submit', e => {
-  e.preventDefault();
-  loginErrorMsg.classList.add('hidden');
-  const creds = getCredentials();
-  const enteredUser = loginUsername.value.trim();
-  const enteredPass = loginPassword.value;
-
-  if (enteredUser.toLowerCase() === creds.username.toLowerCase() && enteredPass === creds.password) {
-    localStorage.setItem(AUTH_SESSION_KEY, 'true');
-    window.location.href = 'planner.html';
-  } else {
-    loginErrorMsg.textContent = 'Incorrect username or password.';
-    loginErrorMsg.classList.remove('hidden');
+export async function registerWithEmail(email, password, displayName = "") {
+  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+  if (displayName.trim()) {
+    await updateProfile(cred.user, { displayName: displayName.trim() });
   }
-});
+  await ensureUserProfile(cred.user);
+  return cred.user;
+}
+
+export async function loginWithGoogle() {
+  const cred = await signInWithPopup(auth, googleProvider);
+  await ensureUserProfile(cred.user);
+  return cred.user;
+}
+
+export async function logoutUser() {
+  await signOut(auth);
+}
+
+export function guardAuthRoute({ requireAuth = false, onAuthenticated = null } = {}) {
+  onAuthStateChanged(auth, async (user) => {
+    const path = window.location.pathname;
+    const isPlanner = path.endsWith("/planner.html") || path.endsWith("planner.html");
+
+    if (user) {
+      if (!isPlanner && !requireAuth) {
+        window.location.replace("./planner.html");
+        return;
+      }
+      if (typeof onAuthenticated === "function") {
+        onAuthenticated(user);
+      }
+    } else if (requireAuth || isPlanner) {
+      window.location.replace("./index.html");
+    }
+  });
+}
