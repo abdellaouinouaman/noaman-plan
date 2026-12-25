@@ -42,7 +42,7 @@ function runFlow(steps) {
 export function loginWithEmail(email, password) {
   return runFlow(async () => {
     const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-    await saveProfile(cred.user);
+    try { await Promise.race([saveProfile(cred.user), new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
     return cred.user;
   });
 }
@@ -55,7 +55,7 @@ export function registerWithEmail(email, password, displayName = "") {
       // The account already exists here, so a failed rename must not look like a failed sign-up.
       await updateProfile(cred.user, { displayName: name }).catch((err) => console.warn(err));
     }
-    await saveProfile(cred.user);
+    try { await Promise.race([saveProfile(cred.user), new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
     return cred.user;
   });
 }
@@ -63,7 +63,7 @@ export function registerWithEmail(email, password, displayName = "") {
 export function loginWithGoogle() {
   return runFlow(async () => {
     const cred = await signInWithPopup(auth, googleProvider);
-    await saveProfile(cred.user);
+    try { await Promise.race([saveProfile(cred.user), new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
     return cred.user;
   });
 }
@@ -93,8 +93,15 @@ export function guardAuthRoute({ requireAuth = false, onAuthenticated = null } =
     if (signingOut) return;
     if (!requireAuth) {
       if (!user) return;
-      await pendingFlow;
-      window.location.replace("./planner.html");
+      try {
+        await Promise.race([
+          pendingFlow,
+          new Promise((resolve) => setTimeout(resolve, 2500))
+        ]);
+      } catch (_) {}
+      if (!window.location.pathname.endsWith("/planner.html") && !window.location.pathname.endsWith("planner.html")) {
+        window.location.replace("./planner.html");
+      }
     } else if (user) {
       onAuthenticated?.(user);
     } else {
