@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Everyone can read and write only their own data. Anything not matched is denied.
+    match /users/{uid} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function text(field, max) {
+        return request.resource.data[field] is string
+          && request.resource.data[field].size() > 0
+          && request.resource.data[field].size() <= max;
+      }
+
+      allow read, write: if isOwner();
+
+      match /tasks/{taskId} {
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner() && text('title', 2000);
+      }
+
+      match /habits/{habitId} {
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner() && text('name', 500)
+          && request.resource.data.get('streak', 0) is int;
+      }
+    }
+  }
+}

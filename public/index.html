@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>NOAMAN PLAN — Arena</title>
+  <meta name="theme-color" content="#070d1f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NOAMAN PLAN" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="login">
+  <main class="panel auth">
+    <div class="row between pills">
+      <span id="networkBadge" class="pill" data-tone="good">Online</span>
+      <span id="dailyQuotePill" class="pill">Consistency Wins</span>
+    </div>
+    <header class="center">
+      <img src="icons/icon.svg" alt="" width="56" height="56" />
+      <h1 class="sport brand">NOAMAN <span>PLAN</span></h1>
+      <p id="authSubtitle" class="muted">Lock in. Train hard. Sync every rep &amp; task.</p>
+    </header>
+
+    <div class="tabs" role="group" aria-label="Sign in or create account">
+      <button type="button" id="tabLogin" aria-pressed="true">Enter Arena</button>
+      <button type="button" id="tabRegister" aria-pressed="false">Join Squad</button>
+    </div>
+
+    <form id="authForm" class="stack" novalidate>
+      <label id="displayNameField" hidden>Athlete Name
+        <input type="text" id="displayNameInput" autocomplete="name" maxlength="80" placeholder="e.g. Noamane" />
+      </label>
+      <label>Email
+        <input type="email" id="authEmail" required autocomplete="email" placeholder="athlete@example.com" />
+      </label>
+      <div>
+        <div class="row between">
+          <label for="authPassword">Password</label>
+          <button type="button" id="resetPasswordBtn" class="link">Forgot password?</button>
+        </div>
+        <div class="password">
+          <input type="password" id="authPassword" required minlength="6" autocomplete="current-password" placeholder="Min. 6 characters" />
+          <button type="button" id="togglePasswordBtn" class="link" aria-label="Toggle password visibility">Show</button>
+        </div>
+      </div>
+      <p id="authFeedbackMsg" class="feedback" role="status" hidden></p>
+      <button type="submit" id="submitAuthBtn" class="sport-btn big"><span id="submitBtnText">Enter Arena</span></button>
+    </form>
+
+    <div class="divider sport">Fast Pass</div>
+    <button type="button" id="googleSignInBtn" class="ghost big">Continue with Google</button>
+    <noscript><p class="feedback" data-tone="bad">NOAMAN PLAN needs JavaScript.</p></noscript>
+  </main>
+  <script type="module" src="login.js"></script>
+</body>
+</html>
