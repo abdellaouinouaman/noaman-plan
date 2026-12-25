@@ -1,728 +1,121 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>N.net PLAN</title>
-
   <meta name="theme-color" content="#070d1f" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a1227'/%3E%3Cpath fill='%23ff6b1a' d='M37 8 15 36h15l-3 20 22-28H34l3-20z'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a1227'/%3E%3Cpath fill='%23ff6b1a' d='M37 8 15 36h15l-3 20 22-28H34l3-20z'/%3E%3C/svg%3E" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NOAMAN PLAN" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
-
-  <style>
-    body {
-      font-family: "Inter", sans-serif;
-      background:
-        radial-gradient(circle at 10% 10%, rgba(255, 107, 26, 0.18), transparent 40%),
-        radial-gradient(circle at 90% 85%, rgba(37, 99, 235, 0.2), transparent 45%),
-        #070d1f;
-      color: #f8fafc;
-    }
-
-    .font-sport {
-      font-family: "Chakra Petch", "Inter", sans-serif;
-      letter-spacing: 0.04em;
-    }
-
-    .arena-panel {
-      background: linear-gradient(160deg, rgba(19, 34, 71, 0.92), rgba(10, 18, 39, 0.96));
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
-    }
-
-    .sport-btn {
-      background: linear-gradient(135deg, #ff6b1a 0%, #ea580c 100%);
-      box-shadow: 0 8px 22px -6px rgba(255, 107, 26, 0.65);
-      transition: transform 150ms ease, filter 150ms ease;
-    }
-
-    .sport-btn:hover:not(:disabled) {
-      transform: translateY(-1px);
-      filter: brightness(1.06);
-    }
-  </style>
-  <link rel="manifest" href="manifest.json" />
 </head>
-<body class="min-h-screen flex flex-col selection:bg-orange-500 selection:text-white">
-
-  <header class="sticky top-0 z-30 backdrop-blur-md bg-slate-950/80 border-b border-white/10">
-    <div class="max-w-6xl mx-auto px-4 py-3.5 grid grid-cols-1 md:grid-cols-3 items-center gap-3">
-      <div class="flex items-center gap-3 justify-center md:justify-start">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-slate-950 flex items-center justify-center font-sport font-bold">
-          ⚡
-        </div>
-        <h1 class="font-sport text-lg font-bold uppercase leading-none">
-          N.net <span class="text-orange-400">PLAN</span>
-        </h1>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="row">
+        <img src="icons/icon.svg" alt="" width="36" height="36" />
+        <h1 class="sport logo">N.net <span>PLAN</span></h1>
       </div>
-
-      <div class="text-center">
-        <p id="userBadge" class="font-sport text-xl sm:text-2xl font-bold tracking-wide text-white truncate">
-          Athlete
-        </p>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-center md:justify-end gap-2">
-        <button
-          type="button"
-          id="copyPlanBtn"
-          class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-100 text-xs font-semibold transition"
-        >
-          Copy Plan
-        </button>
-        <button
-          type="button"
-          id="downloadPdfBtn"
-          class="px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-400/35 text-emerald-200 text-xs font-semibold transition"
-        >
-          Download PDF
-        </button>
-        <button
-          type="button"
-          id="whatsappShareBtn"
-          class="px-3 py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-400/30 text-blue-200 text-xs font-semibold transition"
-        >
-          WhatsApp Recap
-        </button>
-        <button
-          type="button"
-          id="logoutBtn"
-          class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 border border-white/15 hover:border-rose-400/40 text-xs font-bold uppercase tracking-wider text-slate-200 hover:text-rose-200 transition"
-        >
-          Logout
-        </button>
-      </div>
+      <p id="userBadge" class="sport athlete">Athlete</p>
+      <nav class="row actions" aria-label="Plan actions">
+        <button type="button" id="copyPlanBtn" class="ghost">Copy</button>
+        <button type="button" id="whatsappShareBtn" class="ghost">WhatsApp</button>
+        <details class="menu">
+          <summary class="ghost">More</summary>
+          <div>
+            <button type="button" id="downloadPdfBtn">Print / save PDF</button>
+            <button type="button" id="icsBtn">Add to phone calendar (.ics)</button>
+            <button type="button" id="backupBtn">Download backup</button>
+            <button type="button" id="restoreBtn">Restore backup</button>
+          </div>
+        </details>
+        <button type="button" id="logoutBtn" class="ghost">Logout</button>
+        <input type="file" id="restoreInput" accept="application/json,.json" hidden />
+      </nav>
     </div>
   </header>
 
-  <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
-
-    <!-- Stats Row -->
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="arena-panel rounded-2xl p-4">
-        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Completion</div>
-        <div class="flex items-end justify-between mt-1">
-          <span id="completionPct" class="font-sport text-3xl font-bold text-orange-400">0%</span>
-          <span id="taskCountLabel" class="text-xs text-slate-300">0 / 0 tasks</span>
-        </div>
-        <div class="w-full h-2 rounded-full bg-slate-950 mt-3 overflow-hidden">
-          <div id="completionBar" class="h-full bg-gradient-to-r from-blue-500 to-orange-500 w-0 transition-all duration-300"></div>
-        </div>
+  <main class="wrap">
+    <section class="stats" aria-label="Summary">
+      <div class="panel stat">
+        <h2>Today</h2>
+        <div class="row between"><strong id="completionPct" class="sport accent">0%</strong><span id="taskCountLabel" class="muted">Nothing due</span></div>
+        <div class="bar"><div id="completionBar"></div></div>
       </div>
-
-      <div class="arena-panel rounded-2xl p-4">
-        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Active Habits</div>
-        <div class="flex items-end justify-between mt-1">
-          <span id="habitCountLabel" class="font-sport text-3xl font-bold text-blue-300">0</span>
-          <span class="text-xs text-slate-400">UID Isolated</span>
-        </div>
-      </div>
-
-      <div class="arena-panel rounded-2xl p-4">
-        <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Sync Status</div>
-        <div class="flex items-end justify-between mt-1">
-          <span id="syncStatusLabel" class="font-sport text-xl font-bold text-emerald-300">LIVE</span>
-          <span class="text-xs text-slate-400">Firestore</span>
-        </div>
-      </div>
+      <div class="panel stat"><h2>Overdue</h2><strong id="overdueCount" class="sport">0</strong></div>
+      <div class="panel stat"><h2>Habits today</h2><strong id="habitCountLabel" class="sport blue">0/0</strong></div>
+      <div class="panel stat"><h2>Sync</h2><strong id="syncStatusLabel" class="sport" data-tone="warn" role="status">CONNECTING</strong></div>
     </section>
 
-    <!-- Main Grid -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-      <!-- Tasks Column -->
-      <div class="lg:col-span-2 arena-panel rounded-3xl p-5 sm:p-6 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="columns">
+      <section class="panel missions">
+        <div class="row between">
           <div>
-            <h2 class="font-sport text-lg font-bold uppercase text-white">Daily Missions</h2>
-            <p id="selectedDateLabel" class="text-[11px] text-slate-400">Showing all dates</p>
+            <h2 class="sport title">Missions</h2>
+            <p id="selectedDateLabel" class="muted"></p>
           </div>
-          <button
-            type="button"
-            id="clearDateFilterBtn"
-            class="hidden px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-orange-300 font-semibold"
-          >
-            Show All Dates
-          </button>
+          <button type="button" id="clearDateFilterBtn" class="link" hidden>Clear date</button>
         </div>
 
-        <form id="taskForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-          <input
-            type="text"
-            id="taskTitleInput"
-            required
-            placeholder="Add a mission (e.g. Pull-up sets, Code review)..."
-            class="sm:col-span-5 px-4 py-2.5 rounded-xl bg-slate-950/70 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-400"
-          />
-          <input
-            type="date"
-            id="taskDateInput"
-            class="sm:col-span-3 px-3 py-2.5 rounded-xl bg-slate-950/70 border border-white/15 text-sm text-slate-200 focus:outline-none focus:border-orange-400"
-          />
-          <input
-            type="time"
-            id="taskTimeInput"
-            class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-slate-950/70 border border-white/15 text-sm text-slate-200 focus:outline-none focus:border-orange-400"
-          />
-          <button
-            type="submit"
-            class="sport-btn font-sport sm:col-span-2 px-4 py-2.5 rounded-xl text-slate-950 text-xs font-bold uppercase"
-          >
-            Add
-          </button>
+        <form id="taskForm" class="add-task">
+          <input type="text" id="taskTitleInput" class="wide" required maxlength="500" placeholder="Add a mission (e.g. Pull-up sets, Code review)…" aria-label="Mission title" />
+          <input type="date" id="taskDateInput" aria-label="Date" />
+          <input type="time" id="taskTimeInput" aria-label="Time" />
+          <select id="taskRepeatInput" aria-label="Repeat">
+            <option value="none">Once</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option>
+          </select>
+          <select id="taskPriorityInput" aria-label="Priority">
+            <option value="normal">Normal</option><option value="high">High</option>
+          </select>
+          <button type="submit" class="sport-btn">Add</button>
         </form>
 
-        <ul id="tasksList" class="space-y-2.5"></ul>
-      </div>
+        <div class="row between filters">
+          <div id="viewTabs" class="tabs" role="group" aria-label="Which missions">
+            <button type="button" data-view="today" aria-pressed="true">Today</button>
+            <button type="button" data-view="upcoming" aria-pressed="false">Upcoming</button>
+            <button type="button" data-view="all" aria-pressed="false">All</button>
+            <button type="button" data-view="done" aria-pressed="false">Done</button>
+          </div>
+          <input type="search" id="searchInput" placeholder="Search…" aria-label="Search missions" />
+        </div>
 
-      <!-- Right Column: Calendar + Habits -->
-      <div class="space-y-6">
+        <ul id="tasksList" class="list"></ul>
+      </section>
 
-        <!-- Calendar -->
-        <div class="arena-panel rounded-3xl p-5 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <h2 id="calendarMonthLabel" class="font-sport text-base font-bold uppercase text-white">Month</h2>
-            <div class="flex items-center gap-1.5">
-              <button
-                type="button"
-                id="prevMonthBtn"
-                aria-label="Previous month"
-                class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold"
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                id="nextMonthBtn"
-                aria-label="Next month"
-                class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold"
-              >
-                ›
-              </button>
+      <aside class="side">
+        <section class="panel">
+          <div class="row between">
+            <h2 id="calendarMonthLabel" class="sport title">Month</h2>
+            <div class="row">
+              <button type="button" id="prevMonthBtn" class="ghost" aria-label="Previous month">‹</button>
+              <button type="button" id="nextMonthBtn" class="ghost" aria-label="Next month">›</button>
             </div>
           </div>
+          <div class="weekdays" aria-hidden="true"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+          <div id="calendarGrid" class="calendar"></div>
+        </section>
 
-          <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase text-slate-400">
-            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
-          </div>
-          <div id="calendarGrid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
-        </div>
-
-        <!-- Habits -->
-        <div class="arena-panel rounded-3xl p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="font-sport text-lg font-bold uppercase text-white">Habit Streaks</h2>
-            <span class="text-[11px] text-blue-300 font-semibold">Edit / Delete</span>
-          </div>
-
-          <form id="habitForm" class="flex gap-2">
-            <input
-              type="text"
-              id="habitNameInput"
-              required
-              placeholder="New habit..."
-              class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950/70 border border-white/15 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-400"
-            />
-            <button
-              type="submit"
-              class="sport-btn font-sport px-4 py-2.5 rounded-xl text-slate-950 text-xs font-bold uppercase"
-            >
-              +
-            </button>
+        <section class="panel">
+          <h2 class="sport title">Habit Streaks</h2>
+          <form id="habitForm" class="row">
+            <input type="text" id="habitNameInput" required maxlength="120" placeholder="New habit…" aria-label="Habit name" />
+            <button type="submit" class="sport-btn" aria-label="Add habit">+</button>
           </form>
-
-          <ul id="habitsList" class="space-y-2.5"></ul>
-        </div>
-      </div>
-    </section>
+          <ul id="habitsList" class="list"></ul>
+        </section>
+      </aside>
+    </div>
   </main>
 
-  <script type="module">
-    import {
-      initPlannerApp,
-      addTask,
-      toggleTask,
-      removeTask,
-      addHabit,
-      updateHabit,
-      incrementHabitStreak,
-      removeHabit
-    } from "./app.js";
-
-    const CACHE_KEY = "n_net_plan_cache_v2";
-    let latestTasks = [];
-    let latestHabits = [];
-    let currentUid = "";
-    let currentAthleteLabel = "Athlete";
-    let selectedDateFilter = "";
-    let calendarCursor = new Date();
-    calendarCursor.setDate(1);
-
-    const userBadge = document.getElementById("userBadge");
-    const completionPct = document.getElementById("completionPct");
-    const completionBar = document.getElementById("completionBar");
-    const taskCountLabel = document.getElementById("taskCountLabel");
-    const habitCountLabel = document.getElementById("habitCountLabel");
-    const syncStatusLabel = document.getElementById("syncStatusLabel");
-    const tasksList = document.getElementById("tasksList");
-    const habitsList = document.getElementById("habitsList");
-    const taskForm = document.getElementById("taskForm");
-    const taskTitleInput = document.getElementById("taskTitleInput");
-    const taskDateInput = document.getElementById("taskDateInput");
-    const taskTimeInput = document.getElementById("taskTimeInput");
-    const selectedDateLabel = document.getElementById("selectedDateLabel");
-    const clearDateFilterBtn = document.getElementById("clearDateFilterBtn");
-    const habitForm = document.getElementById("habitForm");
-    const habitNameInput = document.getElementById("habitNameInput");
-    const copyPlanBtn = document.getElementById("copyPlanBtn");
-    const downloadPdfBtn = document.getElementById("downloadPdfBtn");
-    const whatsappShareBtn = document.getElementById("whatsappShareBtn");
-    const calendarMonthLabel = document.getElementById("calendarMonthLabel");
-    const calendarGrid = document.getElementById("calendarGrid");
-    const prevMonthBtn = document.getElementById("prevMonthBtn");
-    const nextMonthBtn = document.getElementById("nextMonthBtn");
-
-    function escapeHtml(value) {
-      return String(value || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function toIsoDate(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-      const d = String(dateObj.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
-    }
-
-    function buildPlanRecap() {
-      const now = new Date();
-      const currentDate = now.toLocaleDateString("en-CA");
-      const currentTime = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      const scopedTasks = selectedDateFilter
-        ? latestTasks.filter((t) => t.dueDate === selectedDateFilter)
-        : latestTasks;
-      const done = scopedTasks.filter((t) => Boolean(t.completed)).length;
-
-      const missionsList = scopedTasks.length
-        ? scopedTasks.map((t) => {
-            const status = t.completed ? "✅" : "⬜";
-            const timing = [t.dueDate, t.dueTime].filter(Boolean).join(" ") || "No time";
-            return {
-              title: t.title || "Untitled",
-              status,
-              completed: Boolean(t.completed),
-              timing
-            };
-          })
-        : [];
-
-      const habitsSummary = latestHabits.map((h) => ({
-        name: h.name || "Habit",
-        streak: Number(h.streak || 0)
-      }));
-
-      const missionsText = missionsList.length
-        ? missionsList.map((m) => `${m.status} ${m.title} (${m.timing})`).join(" | ")
-        : "None";
-
-      const habitsText = habitsSummary.length
-        ? habitsSummary.map((h) => `${h.name} (${h.streak}d)`).join(" | ")
-        : "None";
-
-      const plainText = [
-        `N.net PLAN Recap (${done}/${scopedTasks.length} completed)`,
-        `Athlete: ${currentAthleteLabel}`,
-        `Date & Time: ${currentDate} ${currentTime}`,
-        `Scope: ${selectedDateFilter || "All dates"}`,
-        `Activities: ${missionsText}`,
-        `Habits: ${habitsText}`
-      ].join("\n");
-
-      return {
-        currentDate,
-        currentTime,
-        done,
-        total: scopedTasks.length,
-        missionsList,
-        habitsSummary,
-        plainText
-      };
-    }
-
-    function writeCache() {
-      if (!currentUid) return;
-      try {
-        localStorage.setItem(
-          `${CACHE_KEY}_${currentUid}`,
-          JSON.stringify({ tasks: latestTasks, habits: latestHabits })
-        );
-      } catch (_) {}
-    }
-
-    function readCache(uid) {
-      try {
-        const raw = localStorage.getItem(`${CACHE_KEY}_${uid}`);
-        return raw ? JSON.parse(raw) : null;
-      } catch (_) {
-        return null;
-      }
-    }
-
-    function renderStats() {
-      const total = latestTasks.length;
-      const done = latestTasks.filter((t) => Boolean(t.completed)).length;
-      const pct = total ? Math.round((done / total) * 100) : 0;
-
-      completionPct.textContent = `${pct}%`;
-      completionBar.style.width = `${pct}%`;
-      taskCountLabel.textContent = `${done} / ${total} tasks`;
-      habitCountLabel.textContent = String(latestHabits.length);
-    }
-
-    function renderCalendar() {
-      const year = calendarCursor.getFullYear();
-      const month = calendarCursor.getMonth();
-      const firstDayIndex = new Date(year, month, 1).getDay();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const todayIso = toIsoDate(new Date());
-
-      const datesWithTasks = new Set(latestTasks.map((t) => t.dueDate).filter(Boolean));
-
-      calendarMonthLabel.textContent = new Date(year, month, 1).toLocaleDateString("en-US", {
-        month: "long",
-        year: "numeric"
-      });
-
-      calendarGrid.innerHTML = "";
-
-      for (let i = 0; i < firstDayIndex; i++) {
-        const spacer = document.createElement("div");
-        spacer.className = "h-8";
-        calendarGrid.append(spacer);
-      }
-
-      for (let day = 1; day <= daysInMonth; day++) {
-        const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-        const isSelected = selectedDateFilter === iso;
-        const isToday = todayIso === iso;
-        const hasTask = datesWithTasks.has(iso);
-
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.textContent = String(day);
-        btn.className = [
-          "relative h-8 rounded-lg text-xs font-semibold transition flex items-center justify-center",
-          isSelected
-            ? "bg-orange-500 text-slate-950 font-bold"
-            : isToday
-              ? "bg-blue-500/25 border border-blue-400/50 text-white"
-              : "bg-slate-950/50 hover:bg-white/10 text-slate-200"
-        ].join(" ");
-
-        if (hasTask && !isSelected) {
-          const dot = document.createElement("span");
-          dot.className = "absolute bottom-1 w-1 h-1 rounded-full bg-orange-400";
-          btn.append(dot);
-        }
-
-        btn.addEventListener("click", () => {
-          selectedDateFilter = selectedDateFilter === iso ? "" : iso;
-          if (selectedDateFilter) {
-            taskDateInput.value = selectedDateFilter;
-          }
-          renderCalendar();
-          renderTasks();
-        });
-
-        calendarGrid.append(btn);
-      }
-    }
-
-    function renderTasks() {
-      const visibleTasks = selectedDateFilter
-        ? latestTasks.filter((t) => t.dueDate === selectedDateFilter)
-        : latestTasks;
-
-      selectedDateLabel.textContent = selectedDateFilter
-        ? `Filtered by ${selectedDateFilter}`
-        : "Showing all dates";
-      clearDateFilterBtn.classList.toggle("hidden", !selectedDateFilter);
-
-      tasksList.innerHTML = "";
-      if (!visibleTasks.length) {
-        tasksList.innerHTML = `<li class="text-xs text-slate-400 py-4 text-center">No missions for this view.</li>`;
-        return;
-      }
-
-      for (const task of visibleTasks) {
-        const li = document.createElement("li");
-        li.className = "flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-slate-950/60 border border-white/10";
-
-        const left = document.createElement("label");
-        left.className = "flex items-center gap-3 cursor-pointer flex-1 min-w-0";
-
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.checked = Boolean(task.completed);
-        cb.className = "w-4 h-4 accent-orange-500 rounded";
-        cb.addEventListener("change", () => toggleTask(task.id, cb.checked));
-
-        const span = document.createElement("span");
-        span.textContent = task.title || "";
-        span.className = `text-sm truncate ${task.completed ? "line-through text-slate-500" : "text-white"}`;
-
-        left.append(cb, span);
-
-        if (task.dueDate || task.dueTime) {
-          const meta = document.createElement("span");
-          meta.textContent = [task.dueDate, task.dueTime].filter(Boolean).join(" · ");
-          meta.className = "text-[10px] px-2 py-0.5 rounded-md bg-white/5 text-slate-300 shrink-0";
-          left.append(meta);
-        }
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.textContent = "Delete";
-        delBtn.className = "text-[11px] font-semibold text-rose-300 hover:text-rose-200 px-2 py-1 rounded-lg hover:bg-rose-500/10";
-        delBtn.addEventListener("click", () => removeTask(task.id));
-
-        li.append(left, delBtn);
-        tasksList.append(li);
-      }
-    }
-
-    function renderHabits() {
-      habitsList.innerHTML = "";
-      if (!latestHabits.length) {
-        habitsList.innerHTML = `<li class="text-xs text-slate-400 py-4 text-center">No habits tracked yet.</li>`;
-        return;
-      }
-
-      for (const habit of latestHabits) {
-        const li = document.createElement("li");
-        li.className = "flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-950/60 border border-white/10";
-
-        const info = document.createElement("div");
-        info.className = "min-w-0 flex-1";
-        info.innerHTML = `
-          <div class="text-sm text-white truncate">${escapeHtml(habit.name || "")}</div>
-          <div class="font-sport text-[11px] text-orange-300">${Number(habit.streak || 0)}d streak</div>
-        `;
-
-        const actions = document.createElement("div");
-        actions.className = "flex items-center gap-1.5 shrink-0";
-
-        const plusBtn = document.createElement("button");
-        plusBtn.type = "button";
-        plusBtn.textContent = "+1d";
-        plusBtn.className = "px-2 py-1 rounded-lg bg-orange-500/20 hover:bg-orange-500/30 text-orange-200 text-[11px] font-bold";
-        plusBtn.addEventListener("click", () => incrementHabitStreak(habit.id));
-
-        const editBtn = document.createElement("button");
-        editBtn.type = "button";
-        editBtn.textContent = "Edit";
-        editBtn.className = "px-2 py-1 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-200 text-[11px] font-semibold";
-        editBtn.addEventListener("click", async () => {
-          const nextName = window.prompt("Edit habit name:", habit.name || "");
-          if (nextName && nextName.trim() && nextName.trim() !== habit.name) {
-            await updateHabit(habit.id, nextName.trim());
-          }
-        });
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.textContent = "Del";
-        delBtn.className = "px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 text-[11px] font-semibold";
-        delBtn.addEventListener("click", () => removeHabit(habit.id));
-
-        actions.append(plusBtn, editBtn, delBtn);
-        li.append(info, actions);
-        habitsList.append(li);
-      }
-    }
-
-    prevMonthBtn.addEventListener("click", () => {
-      calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() - 1, 1);
-      renderCalendar();
-    });
-
-    nextMonthBtn.addEventListener("click", () => {
-      calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + 1, 1);
-      renderCalendar();
-    });
-
-    clearDateFilterBtn.addEventListener("click", () => {
-      selectedDateFilter = "";
-      renderCalendar();
-      renderTasks();
-    });
-
-    taskForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const title = taskTitleInput.value.trim();
-      if (!title) return;
-      await addTask(title, taskDateInput.value, taskTimeInput.value);
-      taskTitleInput.value = "";
-      taskTimeInput.value = "";
-    });
-
-    habitForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const name = habitNameInput.value.trim();
-      if (!name) return;
-      await addHabit(name);
-      habitNameInput.value = "";
-    });
-
-    copyPlanBtn.addEventListener("click", async () => {
-      const recap = buildPlanRecap();
-      try {
-        await navigator.clipboard.writeText(recap.plainText);
-      } catch (_) {
-        const ta = document.createElement("textarea");
-        ta.value = recap.plainText;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        ta.remove();
-      }
-      const prevLabel = copyPlanBtn.textContent;
-      copyPlanBtn.textContent = "Copied!";
-      setTimeout(() => { copyPlanBtn.textContent = prevLabel; }, 1800);
-    });
-
-    downloadPdfBtn.addEventListener("click", () => {
-      const recap = buildPlanRecap();
-      const printWin = window.open("", "_blank", "width=820,height=900");
-      if (!printWin) {
-        copyPlanBtn.click();
-        return;
-      }
-
-      const taskRows = recap.missionsList.length
-        ? recap.missionsList
-            .map(
-              (m) =>
-                `<tr>
-                  <td>${m.completed ? "DONE" : "TODO"}</td>
-                  <td>${escapeHtml(m.title)}</td>
-                  <td>${escapeHtml(m.timing)}</td>
-                </tr>`
-            )
-            .join("")
-        : `<tr><td colspan="3">No missions recorded.</td></tr>`;
-
-      const habitRows = recap.habitsSummary.length
-        ? recap.habitsSummary
-            .map(
-              (h) =>
-                `<tr>
-                  <td>${escapeHtml(h.name)}</td>
-                  <td>${h.streak} days</td>
-                </tr>`
-            )
-            .join("")
-        : `<tr><td colspan="2">No habits recorded.</td></tr>`;
-
-      printWin.document.write(`<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <title>N.net PLAN — ${escapeHtml(recap.currentDate)}</title>
-  <style>
-    body { font-family: Arial, sans-serif; color: #0f172a; margin: 32px; }
-    .header { display: flex; justify-content: space-between; border-bottom: 3px solid #ea580c; padding-bottom: 12px; margin-bottom: 20px; }
-    h1 { margin: 0; font-size: 22px; text-transform: uppercase; }
-    .meta { font-size: 12px; color: #475569; text-align: right; }
-    h2 { font-size: 15px; margin: 22px 0 8px; text-transform: uppercase; color: #0f172a; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
-    th { background: #f1f5f9; }
-  </style>
-  <link rel="manifest" href="manifest.json" />
-</head>
-<body>
-  <div class="header">
-    <div>
-      <h1>N.net PLAN</h1>
-      <div>${escapeHtml(currentAthleteLabel)}</div>
-    </div>
-    <div class="meta">
-      <div>Date &amp; Time: ${escapeHtml(recap.currentDate)} ${escapeHtml(recap.currentTime)}</div>
-      <div>Completion: ${recap.done}/${recap.total}</div>
-      <div>Scope: ${escapeHtml(selectedDateFilter || "All dates")}</div>
-    </div>
-  </div>
-
-  <h2>Activities &amp; Missions</h2>
-  <table>
-    <thead><tr><th>Status</th><th>Activity</th><th>Date &amp; Time</th></tr></thead>
-    <tbody>${taskRows}</tbody>
-  </table>
-
-  <h2>Habit Streaks</h2>
-  <table>
-    <thead><tr><th>Habit</th><th>Streak</th></tr></thead>
-    <tbody>${habitRows}</tbody>
-  </table>
-</body>
-</html>`);
-      printWin.document.close();
-      printWin.focus();
-      setTimeout(() => {
-        printWin.print();
-      }, 250);
-    });
-
-    whatsappShareBtn.addEventListener("click", () => {
-      const recap = buildPlanRecap();
-      const summary = encodeURIComponent(recap.plainText);
-      window.open(`https://wa.me/?text=${summary}`, "_blank", "noopener,noreferrer");
-    });
-
-    window.addEventListener("online", () => { syncStatusLabel.textContent = "LIVE"; });
-    window.addEventListener("offline", () => { syncStatusLabel.textContent = "CACHE"; });
-
-    renderCalendar();
-
-    initPlannerApp({
-      onUserReady: (user) => {
-        currentUid = user.uid;
-        currentAthleteLabel = user.displayName || user.email || "Athlete";
-        userBadge.textContent = currentAthleteLabel;
-
-        const cached = readCache(user.uid);
-        if (cached) {
-          latestTasks = cached.tasks || [];
-          latestHabits = cached.habits || [];
-          renderStats();
-          renderCalendar();
-          renderTasks();
-          renderHabits();
-        }
-      },
-      onTasksUpdate: (tasks) => {
-        latestTasks = tasks;
-        writeCache();
-        renderStats();
-        renderCalendar();
-        renderTasks();
-      },
-      onHabitsUpdate: (habits) => {
-        latestHabits = habits;
-        writeCache();
-        renderStats();
-        renderHabits();
-      }
-    });
-  </script>
+  <pre id="printReport"></pre>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="planner.js"></script>
 </body>
 </html>
