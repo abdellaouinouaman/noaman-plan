@@ -1,6 +1,6 @@
 // Network first, cache as fallback: updates show up at once, and the app still opens offline.
 // Bump VERSION when you add or rename a file in SHELL.
-const VERSION = "noaman-plan-v3";
+const VERSION = "noaman-plan-v4";
 const SHELL = [
   "./", "./index.html", "./planner.html", "./style.css", "./app.js", "./auth.js", "./core.js",
   "./login.js", "./planner.js", "./firebase-config.js", "./manifest.webmanifest",
