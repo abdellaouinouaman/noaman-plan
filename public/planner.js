@@ -14,22 +14,28 @@ import {
 
 const $ = (id) => document.getElementById(id);
 
+const TIMETABLE_HOURS = Array.from({ length: 18 }, (_, i) => `${String(i + 6).padStart(2, "0")}:00`);
+
 const state = {
   tasks: [],
   habits: [],
+  notes: [],
   athlete: "Athlete",
   view: "today",
   date: "",
   search: "",
+  noteSearch: "",
   editing: "",
+  editingNoteId: "",
   today: toIsoDate(new Date()),
-  loaded: { tasks: false, habits: false },
+  loaded: { tasks: false, habits: false, notes: false },
   pending: false,
   fromCache: true,
   failed: false
 };
 let month = fromIso(state.today);
 month.setDate(1);
+let stopReminderWatcher = null;
 
 /* ---------- Helpers ---------- */
 
@@ -47,12 +53,18 @@ function el(tag, props = {}, children = []) {
 let toastTimer;
 function toast(message, action) {
   const box = $("toast");
+  if (!box) return;
   box.replaceChildren(el("span", { textContent: message }));
   if (action) {
-    box.append(el("button", { type: "button", className: "toast-action", textContent: action.label, onclick: () => {
-      box.classList.remove("show");
-      action.run();
-    } }));
+    box.append(el("button", {
+      type: "button",
+      className: "toast-action",
+      textContent: action.label,
+      onclick: () => {
+        box.classList.remove("show");
+        action.run();
+      }
+    }));
   }
   box.classList.add("show");
   clearTimeout(toastTimer);
@@ -87,6 +99,7 @@ function dayLabel(iso) {
 
 // Rebuilding a list drops keyboard focus; put it back on the same control.
 function keepFocus(container, render) {
+  if (!container) return;
   const key = container.contains(document.activeElement) ? document.activeElement.dataset.key : "";
   render();
   if (key) container.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus();
@@ -118,6 +131,21 @@ function renderSync() {
     : ["SYNCED", "good"];
   $("syncStatusLabel").textContent = label;
   $("syncStatusLabel").dataset.tone = tone;
+  renderNotifyButton();
+}
+
+function renderNotifyButton() {
+  const btn = $("enableNotifyBtn");
+  if (!btn) return;
+  if (!("Notification" in window)) {
+    btn.textContent = "Alerts: In-App";
+    btn.disabled = true;
+    return;
+  }
+  btn.disabled = false;
+  if (Notification.permission === "granted") btn.textContent = "Alerts: ON";
+  else if (Notification.permission === "denied") btn.textContent = "Alerts: Blocked";
+  else btn.textContent = "Enable Alerts";
 }
 
 function taskRow(task) {
@@ -225,6 +253,42 @@ function renderTasks() {
   });
 }
 
+function renderTimetable() {
+  const grid = $("timetableGrid");
+  if (!grid) return;
+  const targetDate = state.date || state.today;
+  if ($("timetableDateLabel")) $("timetableDateLabel").textContent = dayLabel(targetDate);
+
+  const byHour = new Map();
+  for (const task of state.tasks) {
+    if (!task.dueTime || task.dueDate !== targetDate) continue;
+    const hourKey = `${task.dueTime.slice(0, 2)}:00`;
+    const bucket = byHour.get(hourKey) || [];
+    bucket.push(task);
+    byHour.set(hourKey, bucket);
+  }
+
+  const rows = TIMETABLE_HOURS.map((slot) => {
+    const items = byHour.get(slot) || [];
+    return el("div", { className: "slot-row" }, [
+      el("span", { className: "slot-time", textContent: slot }),
+      el("div", { className: "slot-missions" }, items.length
+        ? items.map((t) => el("span", { className: `chip${t.completed ? " done" : ""}`, textContent: `${t.dueTime} · ${t.title}` }))
+        : [el("button", {
+            type: "button",
+            className: "mini ghost",
+            textContent: "+ Block",
+            onclick: () => {
+              $("taskDateInput").value = targetDate;
+              $("taskTimeInput").value = slot;
+              $("taskTitleInput").focus();
+            }
+          })])
+    ]);
+  });
+  grid.replaceChildren(...rows);
+}
+
 function renderCalendar() {
   const year = month.getFullYear();
   const m = month.getMonth();
@@ -251,6 +315,7 @@ function renderCalendar() {
         $("taskDateInput").value = state.date;
         renderCalendar();
         renderTasks();
+        renderTimetable();
       }
     }));
   }
@@ -298,11 +363,75 @@ function renderHabits() {
   });
 }
 
+function noteRow(note) {
+  return el("li", { className: `item note${note.pinned ? " pinned" : ""}` }, [
+    el("div", { className: "item-main" }, [
+      el("div", { className: "item-title", textContent: `${note.pinned ? "📌 " : ""}${note.title || "Untitled Note"}` }),
+      el("div", { className: "chips" }, [
+        el("span", { className: "chip", textContent: note.category || "General" })
+      ]),
+      note.body ? el("p", { className: "note-body", textContent: note.body }) : null
+    ]),
+    el("div", { className: "item-actions" }, [
+      el("button", {
+        type: "button",
+        className: "mini",
+        textContent: note.pinned ? "Unpin" : "Pin",
+        onclick: () => save(() => data.togglePinNote(note))
+      }),
+      el("button", {
+        type: "button",
+        className: "mini",
+        textContent: "Edit",
+        onclick: () => {
+          state.editingNoteId = note.id;
+          if ($("noteTitleInput")) $("noteTitleInput").value = note.title || "";
+          if ($("noteCategoryInput")) $("noteCategoryInput").value = note.category || "General";
+          if ($("noteBodyInput")) $("noteBodyInput").value = note.body || "";
+          if ($("notePinnedInput")) $("notePinnedInput").checked = Boolean(note.pinned);
+          if ($("noteSubmitBtn")) $("noteSubmitBtn").textContent = "Update Note";
+          $("noteTitleInput")?.focus();
+        }
+      }),
+      el("button", {
+        type: "button",
+        className: "mini danger",
+        textContent: "Delete",
+        onclick: () => {
+          const copy = { ...note };
+          save(() => data.removeNote(note.id));
+          toast("Note deleted", { label: "Undo", run: () => save(() => data.restoreItem("notes", copy)) });
+        }
+      })
+    ])
+  ]);
+}
+
+function renderNotes() {
+  const list = $("notesList");
+  if (!list) return;
+  const needle = state.noteSearch.trim().toLocaleLowerCase();
+  const filtered = state.notes
+    .filter((n) => !needle
+      || String(n.title || "").toLocaleLowerCase().includes(needle)
+      || String(n.body || "").toLocaleLowerCase().includes(needle)
+      || String(n.category || "").toLocaleLowerCase().includes(needle))
+    .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+
+  keepFocus(list, () => {
+    if (!state.loaded.notes) list.replaceChildren(el("li", { className: "empty", textContent: "Loading notes…" }));
+    else if (!filtered.length) list.replaceChildren(el("li", { className: "empty", textContent: "No notes yet." }));
+    else list.replaceChildren(...filtered.map(noteRow));
+  });
+}
+
 function renderAll() {
   renderStats();
   renderTasks();
+  renderTimetable();
   renderCalendar();
   renderHabits();
+  renderNotes();
   renderSync();
 }
 
@@ -337,7 +466,6 @@ $("whatsappShareBtn").addEventListener("click", () => {
   window.open(`https://wa.me/?text=${encodeURIComponent(recap())}`, "_blank", "noopener,noreferrer");
 });
 
-// Prints this page with the print stylesheet, so no popup window is needed.
 function fillReport() {
   $("printReport").textContent = recap();
 }
@@ -353,12 +481,18 @@ $("icsBtn").addEventListener("click", () => {
   download(`noaman-plan-${state.today}.ics`, "text/calendar", ics);
 });
 
-// Backup and restore need the server's copy; a partial offline copy could overwrite newer data.
 const ready = () => state.loaded.tasks && state.loaded.habits && !state.fromCache && navigator.onLine;
 
 $("backupBtn").addEventListener("click", () => {
   if (!ready()) return toast("Connect and wait for SYNCED, then try again.");
-  const body = { app: "noaman-plan", version: 1, exportedAt: new Date().toISOString(), tasks: state.tasks, habits: state.habits };
+  const body = {
+    app: "noaman-plan",
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    tasks: state.tasks,
+    habits: state.habits,
+    notes: state.notes
+  };
   download(`noaman-plan-backup-${state.today}.json`, "application/json", JSON.stringify(body, null, 2));
 });
 
@@ -383,6 +517,8 @@ $("restoreInput").addEventListener("change", async (e) => {
 $("logoutBtn").addEventListener("click", async () => {
   $("logoutBtn").disabled = true;
   try {
+    stopReminderWatcher?.();
+    stopReminderWatcher = null;
     const left = await data.logout(() => window.confirm("Some changes have not synced and will be lost. Log out anyway?"));
     if (!left) $("logoutBtn").disabled = false;
   } catch (err) {
@@ -393,6 +529,13 @@ $("logoutBtn").addEventListener("click", async () => {
 
 /* ---------- Forms and navigation ---------- */
 
+$("enableNotifyBtn")?.addEventListener("click", async () => {
+  if (!("Notification" in window)) return;
+  const permission = await Notification.requestPermission();
+  renderNotifyButton();
+  toast(permission === "granted" ? "Browser alerts enabled" : "Browser alerts not enabled");
+});
+
 $("taskForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const title = $("taskTitleInput").value.trim();
@@ -402,7 +545,6 @@ $("taskForm").addEventListener("submit", (e) => {
   if (!dueDate && (state.view === "today" || repeat !== "none" || $("taskTimeInput").value)) dueDate = state.today;
   const task = { title, dueDate, dueTime: $("taskTimeInput").value, repeat, priority: $("taskPriorityInput").value };
   save(() => data.addTask(task));
-  // Say where the mission went if the current list will not show it.
   if (!filterTasks([task], state).length) toast(dueDate ? `Added for ${dayLabel(dueDate)}` : "Added with no date. See All.");
   $("taskTitleInput").value = "";
   $("taskTimeInput").value = "";
@@ -419,6 +561,31 @@ $("habitForm").addEventListener("submit", (e) => {
   $("habitNameInput").value = "";
 });
 
+$("noteForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const payload = {
+    title: $("noteTitleInput")?.value || "",
+    category: $("noteCategoryInput")?.value || "General",
+    body: $("noteBodyInput")?.value || "",
+    pinned: Boolean($("notePinnedInput")?.checked)
+  };
+  if (!payload.title.trim() && !payload.body.trim()) return;
+  if (state.editingNoteId) {
+    const id = state.editingNoteId;
+    save(() => data.editNote(id, payload));
+    state.editingNoteId = "";
+    if ($("noteSubmitBtn")) $("noteSubmitBtn").textContent = "Save Note";
+  } else {
+    save(() => data.addNote(payload));
+  }
+  $("noteForm").reset();
+});
+
+$("noteSearchInput")?.addEventListener("input", (e) => {
+  state.noteSearch = e.target.value;
+  renderNotes();
+});
+
 $("viewTabs").addEventListener("click", (e) => {
   const view = e.target.dataset.view;
   if (!view) return;
@@ -428,6 +595,7 @@ $("viewTabs").addEventListener("click", (e) => {
   $("taskDateInput").value = "";
   renderCalendar();
   renderTasks();
+  renderTimetable();
 });
 
 $("searchInput").addEventListener("input", (e) => {
@@ -440,6 +608,7 @@ $("clearDateFilterBtn").addEventListener("click", () => {
   $("taskDateInput").value = "";
   renderCalendar();
   renderTasks();
+  renderTimetable();
 });
 
 function shiftMonth(step) {
@@ -461,7 +630,6 @@ document.addEventListener("keydown", (e) => {
 window.addEventListener("online", renderSync);
 window.addEventListener("offline", renderSync);
 
-// Keep "today" correct when the app stays open past midnight or wakes from sleep.
 function checkDay() {
   const today = toIsoDate(new Date());
   if (today === state.today) return;
@@ -477,12 +645,18 @@ data.initPlannerApp({
   onUserReady: (user) => {
     state.athlete = user.displayName || user.email?.split("@")[0] || "Athlete";
     $("userBadge").textContent = state.athlete;
+    stopReminderWatcher?.();
+    stopReminderWatcher = data.startReminderWatcher(
+      () => state.tasks,
+      (task) => toast(`Reminder: ${task.title} (${task.dueTime})`)
+    );
   },
   onTasks: (tasks) => {
     state.tasks = tasks;
     state.loaded.tasks = true;
     renderStats();
     renderTasks();
+    renderTimetable();
     renderCalendar();
   },
   onHabits: (habits) => {
@@ -490,6 +664,11 @@ data.initPlannerApp({
     state.loaded.habits = true;
     renderStats();
     renderHabits();
+  },
+  onNotes: (notes) => {
+    state.notes = notes;
+    state.loaded.notes = true;
+    renderNotes();
   },
   onSync: ({ pending, fromCache }) => {
     Object.assign(state, { pending, fromCache });
