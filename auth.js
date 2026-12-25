@@ -67,3 +67,15 @@ export function guardAuthRoute({ requireAuth = false, onAuthenticated = null } =
     }
   });
 }
+
+if (typeof window !== "undefined") {
+  window.addEventListener("DOMContentLoaded", () => {
+    const loginView = document.getElementById("loginView");
+    if (!loginView) return;
+    const hasAuthKey = Object.keys(localStorage).some(k => k.includes("firebase:authUser"));
+    if (hasAuthKey) {
+      loginView.classList.add("hidden");
+      loginView.style.display = "none";
+    }
+  });
+}
