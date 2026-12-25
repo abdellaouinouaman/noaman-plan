@@ -15,10 +15,20 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 import { auth, db } from "./firebase-config.js";
 import { guardAuthRoute, logoutUser } from "./auth.js";
-import { cleanTask, cleanHabit, planRepeat, toIsoDate, toggleCheckIn } from "./core.js";
+import {
+  cleanTask,
+  cleanHabit,
+  cleanNote,
+  getDueNotifications,
+  planRepeat,
+  toIsoDate,
+  toggleCheckIn
+} from "./core.js";
 
 let listeners = [];
 let activeUid = "";
+
+const NOTIFIED_STORAGE_KEY = "noaman_plan_notified_v1";
 
 function stopListening() {
   listeners.forEach((stop) => stop());
@@ -34,9 +44,17 @@ function userId() {
 const col = (name) => collection(db, "users", userId(), name);
 const ref = (name, id) => doc(db, "users", userId(), name, id);
 
-const millis = (item) => item.createdAt?.toMillis?.() ?? Date.now();
+const millis = (item) => item.updatedAt?.toMillis?.() ?? item.createdAt?.toMillis?.() ?? Date.now();
 
-export function initPlannerApp({ onUserReady, onTasks, onHabits, onSync, onError }) {
+function loadNotifiedKeys() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(NOTIFIED_STORAGE_KEY) || "[]"));
+  } catch {
+    return new Set();
+  }
+}
+
+export function initPlannerApp({ onUserReady, onTasks, onHabits, onNotes, onSync, onError }) {
   guardAuthRoute({
     requireAuth: true,
     onAuthenticated: (user) => {
@@ -56,16 +74,20 @@ export function initPlannerApp({ onUserReady, onTasks, onHabits, onSync, onError
             const items = snapshot.docs
               .map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }))
               .sort((a, b) => millis(b) - millis(a));
-            callback(items);
+            callback?.(items);
             const metas = Object.values(state);
-            onSync({
+            onSync?.({
               pending: metas.some((m) => m.hasPendingWrites),
               fromCache: metas.some((m) => m.fromCache)
             });
           },
-          (err) => onError(err)
+          (err) => onError?.(err)
         );
-      listeners = [listen("tasks", onTasks), listen("habits", onHabits)];
+      listeners = [
+        listen("tasks", onTasks),
+        listen("habits", onHabits),
+        listen("notes", onNotes)
+      ];
     }
   });
 }
@@ -101,6 +123,7 @@ export function toggleTask(task, completed, allTasks) {
 
 export const removeTask = (id) => deleteDoc(ref("tasks", id));
 export const removeHabit = (id) => deleteDoc(ref("habits", id));
+export const removeNote = (id) => deleteDoc(ref("notes", id));
 
 /** Undo for delete: writes the document back under its original id. */
 export function restoreItem(collectionName, { id, ...data }) {
@@ -126,11 +149,63 @@ export function checkInHabit(habit) {
   });
 }
 
+export function addNote(input) {
+  const note = cleanNote(input);
+  if (!note) return Promise.resolve();
+  return setDoc(doc(col("notes")), { ...note, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+}
+
+export function editNote(id, input) {
+  const note = cleanNote(input);
+  if (!note) return Promise.resolve();
+  return updateDoc(ref("notes", id), { ...note, updatedAt: serverTimestamp() });
+}
+
+export function togglePinNote(note) {
+  return updateDoc(ref("notes", note.id), {
+    pinned: !Boolean(note.pinned),
+    updatedAt: serverTimestamp()
+  });
+}
+
+/** Watches open dated/timed tasks and triggers browser/in-app alerts once per slot. */
+export function startReminderWatcher(getTasks, onAlert) {
+  const notified = loadNotifiedKeys();
+
+  const check = () => {
+    const due = getDueNotifications(getTasks(), new Date(), notified);
+    due.forEach(({ task, key }) => {
+      notified.add(key);
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("NOAMAN PLAN — Mission Due", {
+          body: `${task.title} (${task.dueTime})`,
+          icon: "icons/icon-192.png"
+        });
+      }
+      onAlert?.(task);
+    });
+    if (due.length) {
+      try {
+        localStorage.setItem(NOTIFIED_STORAGE_KEY, JSON.stringify([...notified].slice(-200)));
+      } catch (_) {}
+    }
+  };
+
+  check();
+  const timer = setInterval(check, 30_000);
+  return () => clearInterval(timer);
+}
+
 /** Adds backup items that are not already there. Existing data is never overwritten. */
 export function importBackup(backup, existing) {
   const writes = [];
-  for (const [name, clean] of [["tasks", cleanTask], ["habits", cleanHabit]]) {
-    const have = new Set(existing[name].map((item) => item.id));
+  const collections = [
+    ["tasks", cleanTask],
+    ["habits", cleanHabit],
+    ["notes", cleanNote]
+  ];
+  for (const [name, clean] of collections) {
+    const have = new Set((existing?.[name] || []).map((item) => item.id));
     for (const raw of Array.isArray(backup?.[name]) ? backup[name] : []) {
       const data = clean(raw);
       const id = typeof raw?.id === "string" && /^[\w-]{1,200}$/.test(raw.id) ? raw.id : doc(col(name)).id;

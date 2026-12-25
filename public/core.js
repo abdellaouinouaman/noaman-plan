@@ -4,6 +4,8 @@ export const PRIORITIES = ["normal", "high"];
 export const REPEATS = ["none", "daily", "weekly", "monthly"];
 export const MAX_TITLE = 500;
 export const MAX_NAME = 120;
+export const MAX_NOTE_TITLE = 200;
+export const MAX_NOTE_BODY = 20000;
 const HISTORY_LIMIT = 400;
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -268,4 +270,27 @@ export function cleanHabit(raw) {
     habit.best = count(raw.best);
   }
   return habit;
+}
+
+/* ---------- Notes & reminders ---------- */
+
+export function cleanNote(raw) {
+  const title = String(raw?.title ?? "").trim().slice(0, MAX_NOTE_TITLE);
+  const body = String(raw?.body ?? "").slice(0, MAX_NOTE_BODY);
+  if (!title && !body.trim()) return null;
+  return {
+    title: title || "Untitled Note",
+    body,
+    pinned: raw?.pinned === true,
+    category: String(raw?.category ?? "General").trim().slice(0, 40) || "General"
+  };
+}
+
+export function getDueNotifications(tasks, now, notifiedKeys = new Set()) {
+  const today = toIsoDate(now);
+  const currentTime = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  return (tasks || [])
+    .filter((t) => !t.completed && t.dueDate === today && t.dueTime === currentTime)
+    .map((t) => ({ task: t, key: `${t.id}_${t.dueDate}_${t.dueTime}` }))
+    .filter(({ key }) => !notifiedKeys.has(key));
 }
