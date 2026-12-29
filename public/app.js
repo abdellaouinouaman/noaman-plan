@@ -29,6 +29,7 @@ let listeners = [];
 let activeUid = "";
 
 const NOTIFIED_STORAGE_KEY = "noaman_plan_notified_v1";
+const MAX_NOTIFIED_KEYS = 200;
 
 function stopListening() {
   listeners.forEach((stop) => stop());
@@ -60,9 +61,12 @@ export function initPlannerApp({ onUserReady, onTasks, onHabits, onNotes, onSync
     onAuthenticated: (user) => {
       if (user.uid === activeUid) return;
       // Another account signed in from a second tab: start clean.
-      if (activeUid) return window.location.reload();
+      if (activeUid) {
+        stopListening();
+        return window.location.reload();
+      }
       activeUid = user.uid;
-      onUserReady(user);
+      onUserReady?.(user);
 
       const state = {};
       const listen = (name, callback) =>
@@ -83,6 +87,7 @@ export function initPlannerApp({ onUserReady, onTasks, onHabits, onNotes, onSync
           },
           (err) => onError?.(err)
         );
+
       listeners = [
         listen("tasks", onTasks),
         listen("habits", onHabits),
@@ -108,15 +113,18 @@ export function editTask(id, input) {
 /** Completing a repeating task also creates the next occurrence, exactly once. */
 export function toggleTask(task, completed, allTasks) {
   const batch = writeBatch(db);
-  batch.update(ref("tasks", task.id), { completed: Boolean(completed), updatedAt: serverTimestamp() });
-
   const plan = completed && planRepeat(task, allTasks, toIsoDate(new Date()));
-  if (plan) {
-    batch.update(ref("tasks", task.id), { nextId: plan.id });
-    if (plan.create) {
-      const next = cleanTask({ ...task, dueDate: plan.dueDate, completed: false, nextId: null });
-      batch.set(ref("tasks", plan.id), { ...next, seriesId: plan.seriesId, createdAt: serverTimestamp() });
-    }
+
+  const updateData = {
+    completed: Boolean(completed),
+    updatedAt: serverTimestamp(),
+    ...(plan ? { nextId: plan.id } : {})
+  };
+  batch.update(ref("tasks", task.id), updateData);
+
+  if (plan?.create) {
+    const next = cleanTask({ ...task, dueDate: plan.dueDate, completed: false, nextId: null });
+    batch.set(ref("tasks", plan.id), { ...next, seriesId: plan.seriesId, createdAt: serverTimestamp() });
   }
   return batch.commit();
 }
@@ -126,7 +134,9 @@ export const removeHabit = (id) => deleteDoc(ref("habits", id));
 export const removeNote = (id) => deleteDoc(ref("notes", id));
 
 /** Undo for delete: writes the document back under its original id. */
-export function restoreItem(collectionName, { id, ...data }) {
+export function restoreItem(collectionName, item) {
+  if (!collectionName || !item?.id) return Promise.resolve();
+  const { id, ...data } = item;
   return setDoc(ref(collectionName, id), data);
 }
 
@@ -185,8 +195,11 @@ export function startReminderWatcher(getTasks, onAlert) {
       onAlert?.(task);
     });
     if (due.length) {
+      const trimmed = [...notified].slice(-MAX_NOTIFIED_KEYS);
+      notified.clear();
+      trimmed.forEach((k) => notified.add(k));
       try {
-        localStorage.setItem(NOTIFIED_STORAGE_KEY, JSON.stringify([...notified].slice(-200)));
+        localStorage.setItem(NOTIFIED_STORAGE_KEY, JSON.stringify(trimmed));
       } catch (_) {}
     }
   };

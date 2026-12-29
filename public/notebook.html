@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Notebook — NOAMAN PLAN</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px 16px 40px;
+      background: #fdf9e8;
+      color: #222;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      font-weight: 500;
+      color: #222;
+    }
+
+    header a {
+      font-size: 0.85rem;
+      color: #0b63ce;
+      text-decoration: none;
+    }
+
+    header a:hover { text-decoration: underline; }
+
+    .toolbar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+      border: 1px solid #d4d4d4;
+      border-bottom: none;
+      border-radius: 3px 3px 0 0;
+      overflow: hidden;
+    }
+
+    .toolbar button {
+      width: 36px;
+      height: 34px;
+      border: none;
+      border-right: 1px solid #e2e2e2;
+      background: #fff;
+      color: #555;
+      font-size: 1rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s;
+    }
+
+    .toolbar button:last-child { border-right: none; }
+    .toolbar button:hover { background: #f2f2f2; color: #111; }
+
+    .color-picker-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      border-right: 1px solid #e2e2e2;
+      height: 34px;
+    }
+
+    .color-picker-wrap input[type="color"] {
+      position: absolute;
+      opacity: 0;
+      width: 36px;
+      height: 34px;
+      cursor: pointer;
+      border: none;
+      padding: 0;
+    }
+
+    .toolbar .hl {
+      background: #edf58c;
+      color: #333;
+      font-weight: 600;
+      border-right: none;
+    }
+
+    .toolbar .txt-color {
+      color: #7ca33c;
+      font-weight: 600;
+      border-right: none;
+    }
+
+    .swatch-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 8px;
+      height: 34px;
+      border-right: 1px solid #e2e2e2;
+      background: #fafafa;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .swatch:hover { transform: scale(1.15); }
+
+    .editor {
+      width: 100%;
+      max-width: 720px;
+      min-height: 75vh;
+      background: #fff;
+      border: 1px solid #d4d4d4;
+      border-radius: 2px;
+      padding: 24px 28px;
+      font-size: 1rem;
+      line-height: 1.6;
+      outline: none;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .editor:focus { border-color: #b8b8b8; }
+
+    .editor .marker {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 0.85em;
+      font-weight: 600;
+      background: #fff3b0;
+      color: #4a3b00;
+      border: 1px solid #e6cf6b;
+      margin: 0 2px;
+    }
+
+    .floating-hl {
+      position: fixed;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      background: #070d1f;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    }
+
+    .floating-hl.open { display: inline-flex; }
+
+    .floating-hl button {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .floating-hl .clear-hl {
+      width: auto;
+      border-radius: 999px;
+      padding: 0 8px;
+      background: transparent;
+      color: #fff;
+      font-size: 0.75rem;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      header, .toolbar, .floating-hl { display: none; }
+      .editor { border: none; box-shadow: none; max-width: 100%; min-height: auto; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1> Notebook</h1>
+    <a href="planner.html">Back to Planner →</a>
+  </header>
+
+  <div class="toolbar" role="toolbar" aria-label="Text formatting">
+    <button type="button" data-cmd="bold" title="Bold"><b>B</b></button>
+    <button type="button" data-cmd="italic" title="Italic"><i>I</i></button>
+    <button type="button" data-cmd="underline" title="Underline"><u>U</u></button>
+    <button type="button" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+
+    <div class="color-picker-wrap" title="Highlight selected text">
+      <button type="button" id="hlTrigger" class="hl">A</button>
+      <input type="color" id="hlPicker" value="#fff59d" aria-label="Highlight color" />
+    </div>
+    <button type="button" id="clearHlBtn" title="Remove highlight">✕</button>
+
+    <div class="color-picker-wrap" title="Text color">
+      <button type="button" id="colorTrigger" class="txt-color">A</button>
+      <input type="color" id="textColorPicker" value="#558b2f" aria-label="Text color" />
+    </div>
+
+    <div class="swatch-bar" aria-label="Quick colors">
+      <button type="button" class="swatch" data-color="#111111" style="background:#111111;" title="Black"></button>
+      <button type="button" class="swatch" data-color="#0b63ce" style="background:#0b63ce;" title="Blue"></button>
+      <button type="button" class="swatch" data-color="#ea580c" style="background:#ea580c;" title="Orange"></button>
+      <button type="button" class="swatch" data-color="#16a34a" style="background:#16a34a;" title="Green"></button>
+      <button type="button" class="swatch" data-color="#dc2626" style="background:#dc2626;" title="Red"></button>
+    </div>
+
+    <button type="button" data-cmd="insertUnorderedList" title="Bullet list">•≡</button>
+    <button type="button" data-cmd="insertOrderedList" title="Numbered list">1≡</button>
+    <button type="button" id="markerBtn" title="Insert marker / tag">⚑</button>
+    <button type="button" id="printBtn" title="Print">🖨</button>
+    <button type="button" id="downloadBtn" title="Download .txt">⬇</button>
+  </div>
+
+  <div id="editor" class="editor" contenteditable="true" spellcheck="true" aria-label="Notebook editor"></div>
+
+  <div id="floatingHl" class="floating-hl" role="toolbar" aria-label="Highlight selection">
+    <button type="button" data-hl="#fff59d" style="background:#fff59d;" title="Yellow highlight"></button>
+    <button type="button" data-hl="#ffd6a5" style="background:#ffd6a5;" title="Orange highlight"></button>
+    <button type="button" data-hl="#caffbf" style="background:#caffbf;" title="Green highlight"></button>
+    <button type="button" data-hl="#bde0fe" style="background:#bde0fe;" title="Blue highlight"></button>
+    <button type="button" data-hl="#ffc6ff" style="background:#ffc6ff;" title="Pink highlight"></button>
+    <button type="button" class="clear-hl" data-hl="transparent" title="Clear highlight">Clear</button>
+  </div>
+
+  <script>
+    const editor = document.getElementById('editor');
+    const floatingHl = document.getElementById('floatingHl');
+    const STORAGE_KEY = 'noaman_plan_notebook_v1';
+
+    let savedRange = null;
+
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) editor.innerHTML = saved;
+
+    const save = () => localStorage.setItem(STORAGE_KEY, editor.innerHTML);
+
+    function captureSelection() {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
+      const range = sel.getRangeAt(0);
+      if (!editor.contains(range.commonAncestorContainer)) return null;
+      savedRange = range.cloneRange();
+      return range;
+    }
+
+    function restoreSelection() {
+      if (!savedRange) return;
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(savedRange);
+    }
+
+    function applyHighlight(color) {
+      editor.focus();
+      restoreSelection();
+      try {
+        document.execCommand('styleWithCSS', false, true);
+        document.execCommand('hiliteColor', false, color);
+      } catch {
+        document.execCommand('backColor', false, color);
+      }
+      save();
+      captureSelection();
+    }
+
+    function positionFloatingBar() {
+      const range = captureSelection();
+      if (!range) {
+        floatingHl.classList.remove('open');
+        return;
+      }
+      const rect = range.getBoundingClientRect();
+      if (!rect.width && !rect.height) {
+        floatingHl.classList.remove('open');
+        return;
+      }
+      const barWidth = floatingHl.offsetWidth || 180;
+      const left = Math.max(8, Math.min(window.innerWidth - barWidth - 8, rect.left + rect.width / 2 - barWidth / 2));
+      const top = Math.max(8, rect.top - 42);
+      floatingHl.style.left = `${left}px`;
+      floatingHl.style.top = `${top}px`;
+      floatingHl.classList.add('open');
+    }
+
+    editor.addEventListener('input', save);
+    editor.addEventListener('mouseup', () => setTimeout(positionFloatingBar, 0));
+    editor.addEventListener('keyup', positionFloatingBar);
+    document.addEventListener('selectionchange', () => {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed) floatingHl.classList.remove('open');
+    });
+
+    floatingHl.addEventListener('mousedown', (e) => e.preventDefault());
+    floatingHl.querySelectorAll('button[data-hl]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const color = btn.dataset.hl;
+        hlPicker.value = color === 'transparent' ? '#fff59d' : color;
+        hlTrigger.style.background = color === 'transparent' ? '#edf58c' : color;
+        applyHighlight(color);
+        floatingHl.classList.remove('open');
+      });
+    });
+
+    document.querySelectorAll('.toolbar button[data-cmd]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        editor.focus();
+        document.execCommand(btn.dataset.cmd, false, btn.dataset.val || null);
+        save();
+      });
+    });
+
+    const hlPicker = document.getElementById('hlPicker');
+    const hlTrigger = document.getElementById('hlTrigger');
+    hlTrigger.addEventListener('mousedown', captureSelection);
+    hlPicker.addEventListener('mousedown', captureSelection);
+    hlPicker.addEventListener('input', () => {
+      hlTrigger.style.background = hlPicker.value;
+      applyHighlight(hlPicker.value);
+    });
+
+    document.getElementById('clearHlBtn').addEventListener('click', () => {
+      applyHighlight('transparent');
+      floatingHl.classList.remove('open');
+    });
+
+    const textColorPicker = document.getElementById('textColorPicker');
+    const colorTrigger = document.getElementById('colorTrigger');
+    textColorPicker.addEventListener('input', () => {
+      colorTrigger.style.color = textColorPicker.value;
+      editor.focus();
+      document.execCommand('foreColor', false, textColorPicker.value);
+      save();
+    });
+
+    document.querySelectorAll('.swatch').forEach((swatch) => {
+      swatch.addEventListener('click', () => {
+        const color = swatch.dataset.color;
+        textColorPicker.value = color;
+        colorTrigger.style.color = color;
+        editor.focus();
+        document.execCommand('foreColor', false, color);
+        save();
+      });
+    });
+
+    document.getElementById('markerBtn').addEventListener('click', () => {
+      const label = prompt('Marker label (e.g. TODO, KEY, REP):');
+      if (!label) return;
+      editor.focus();
+      const markerHtml = `<span class="marker" contenteditable="false">${label.replace(/</g, '&lt;')}</span>&#8203;`;
+      document.execCommand('insertHTML', false, markerHtml);
+      save();
+    });
+
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      const blob = new Blob([editor.innerText], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'notebook.txt';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+  </script>
+</body>
+</html>

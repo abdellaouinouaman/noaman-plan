@@ -111,26 +111,32 @@ const visibleTasks = () => filterTasks(state.tasks, state);
 
 function renderStats() {
   const todays = completion(filterTasks(state.tasks, { view: "today", today: state.today }));
-  $("completionPct").textContent = `${todays.pct}%`;
-  $("completionBar").style.width = `${todays.pct}%`;
-  $("taskCountLabel").textContent = todays.total ? `${todays.done} / ${todays.total} missions` : "Nothing due";
+  if ($("completionPct")) $("completionPct").textContent = `${todays.pct}%`;
+  if ($("completionBar")) $("completionBar").style.width = `${todays.pct}%`;
+  if ($("taskCountLabel")) {
+    $("taskCountLabel").textContent = todays.total ? `${todays.done} / ${todays.total} missions` : "Nothing due";
+  }
 
   const overdue = state.tasks.filter((t) => isOverdue(t, state.today)).length;
-  $("overdueCount").textContent = overdue;
-  $("overdueCount").classList.toggle("alert", overdue > 0);
+  if ($("overdueCount")) {
+    $("overdueCount").textContent = overdue;
+    $("overdueCount").classList.toggle("alert", overdue > 0);
+  }
 
   const checked = state.habits.filter((h) => habitStatus(h, state.today).doneToday).length;
-  $("habitCountLabel").textContent = `${checked}/${state.habits.length}`;
+  if ($("habitCountLabel")) $("habitCountLabel").textContent = `${checked}/${state.habits.length}`;
 }
 
 function renderSync() {
+  const labelEl = $("syncStatusLabel");
+  if (!labelEl) return;
   const [label, tone] = state.failed ? ["ERROR", "bad"]
     : !navigator.onLine ? ["OFFLINE", "warn"]
     : state.pending ? ["SAVING", "warn"]
     : state.fromCache ? ["CONNECTING", "warn"]
     : ["SYNCED", "good"];
-  $("syncStatusLabel").textContent = label;
-  $("syncStatusLabel").dataset.tone = tone;
+  labelEl.textContent = label;
+  labelEl.dataset.tone = tone;
   renderNotifyButton();
 }
 
@@ -170,17 +176,29 @@ function taskRow(task) {
       el("div", { className: "chips" }, meta)
     ]),
     el("div", { className: "item-actions" }, [
-      el("button", { type: "button", className: "mini", textContent: "Edit", "data-key": `edit-${task.id}`, onclick: () => {
-        state.editing = task.id;
-        draft = null;
-        renderTasks();
-        $("tasksList").querySelector(".edit input")?.focus();
-      } }),
-      el("button", { type: "button", className: "mini danger", textContent: "Delete", "data-key": `del-${task.id}`, onclick: () => {
-        const copy = { ...task };
-        save(() => data.removeTask(task.id));
-        toast("Mission deleted", { label: "Undo", run: () => save(() => data.restoreItem("tasks", copy)) });
-      } })
+      el("button", {
+        type: "button",
+        className: "mini",
+        textContent: "Edit",
+        "data-key": `edit-${task.id}`,
+        onclick: () => {
+          state.editing = task.id;
+          draft = null;
+          renderTasks();
+          $("tasksList")?.querySelector(".edit input")?.focus();
+        }
+      }),
+      el("button", {
+        type: "button",
+        className: "mini danger",
+        textContent: "Delete",
+        "data-key": `del-${task.id}`,
+        onclick: () => {
+          const copy = { ...task };
+          save(() => data.removeTask(task.id));
+          toast("Mission deleted", { label: "Undo", run: () => save(() => data.restoreItem("tasks", copy)) });
+        }
+      })
     ])
   ]);
 }
@@ -204,15 +222,26 @@ function editRow(task) {
     draft = null;
     renderTasks();
   };
-  const form = el("form", { className: "edit", onsubmit: (e) => {
-    e.preventDefault();
-    const input = Object.fromEntries(new FormData(form));
-    if (!input.title.trim()) return;
-    const latest = state.tasks.find((t) => t.id === task.id) || task;
-    const sameDay = input.dueDate === latest.dueDate;
-    save(() => data.editTask(task.id, { ...input, anchorDay: sameDay ? latest.anchorDay : null, seriesId: latest.seriesId, nextId: latest.nextId }));
-    close();
-  }, onkeydown: (e) => e.key === "Escape" && close() }, [
+  const form = el("form", {
+    className: "edit",
+    onsubmit: (e) => {
+      e.preventDefault();
+      const input = Object.fromEntries(new FormData(form));
+      if (!String(input.title || "").trim()) return;
+      const latest = state.tasks.find((t) => t.id === task.id) || task;
+      const sameDay = input.dueDate === latest.dueDate;
+      save(() => data.editTask(task.id, {
+        ...input,
+        anchorDay: sameDay ? latest.anchorDay : null,
+        seriesId: latest.seriesId,
+        nextId: latest.nextId
+      }));
+      close();
+    },
+    onkeydown: (e) => {
+      if (e.key === "Escape") close();
+    }
+  }, [
     el("input", { name: "title", value: task.title || "", required: true, maxLength: 500, "aria-label": "Title", className: "wide" }),
     el("input", { name: "dueDate", type: "date", value: task.dueDate || "", "aria-label": "Date" }),
     el("input", { name: "dueTime", type: "time", value: task.dueTime || "", "aria-label": "Time" }),
@@ -234,13 +263,14 @@ const EMPTY = {
 
 function renderTasks() {
   const list = $("tasksList");
+  if (!list) return;
   // A sync must not wipe what is being typed into the edit form.
   if (state.editing && list.querySelector(".edit")?.contains(document.activeElement)
     && state.tasks.some((t) => t.id === state.editing)) return;
 
-  $("selectedDateLabel").textContent = state.date ? `Showing ${dayLabel(state.date)}` : "";
-  $("clearDateFilterBtn").hidden = !state.date;
-  for (const tab of $("viewTabs").children) {
+  if ($("selectedDateLabel")) $("selectedDateLabel").textContent = state.date ? `Showing ${dayLabel(state.date)}` : "";
+  if ($("clearDateFilterBtn")) $("clearDateFilterBtn").hidden = !state.date;
+  for (const tab of $("viewTabs")?.children || []) {
     tab.setAttribute("aria-pressed", String(!state.date && tab.dataset.view === state.view));
   }
   const tasks = visibleTasks();
@@ -279,9 +309,9 @@ function renderTimetable() {
             className: "mini ghost",
             textContent: "+ Block",
             onclick: () => {
-              $("taskDateInput").value = targetDate;
-              $("taskTimeInput").value = slot;
-              $("taskTitleInput").focus();
+              if ($("taskDateInput")) $("taskDateInput").value = targetDate;
+              if ($("taskTimeInput")) $("taskTimeInput").value = slot;
+              $("taskTitleInput")?.focus();
             }
           })])
     ]);
@@ -290,9 +320,13 @@ function renderTimetable() {
 }
 
 function renderCalendar() {
+  const grid = $("calendarGrid");
+  if (!grid) return;
   const year = month.getFullYear();
   const m = month.getMonth();
-  $("calendarMonthLabel").textContent = month.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  if ($("calendarMonthLabel")) {
+    $("calendarMonthLabel").textContent = month.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  }
   const open = new Set(state.tasks.filter((t) => !t.completed && t.dueDate).map((t) => t.dueDate));
 
   const cells = Array.from({ length: (new Date(year, m, 1).getDay() + 6) % 7 }, () => el("span"));
@@ -312,14 +346,14 @@ function renderCalendar() {
       onclick: () => {
         state.date = state.date === iso ? "" : iso;
         state.editing = "";
-        $("taskDateInput").value = state.date;
+        if ($("taskDateInput")) $("taskDateInput").value = state.date;
         renderCalendar();
         renderTasks();
         renderTimetable();
       }
     }));
   }
-  keepFocus($("calendarGrid"), () => $("calendarGrid").replaceChildren(...cells));
+  keepFocus(grid, () => grid.replaceChildren(...cells));
 }
 
 function habitRow(habit) {
@@ -341,21 +375,34 @@ function habitRow(habit) {
         el("i", { className: d.done ? "on" : "", title: d.date })))
     ]),
     el("div", { className: "item-actions" }, [
-      el("button", { type: "button", className: "mini", textContent: "Edit", "data-key": `edit-${habit.id}`, onclick: () => {
-        const name = window.prompt("Edit habit name:", habit.name || "");
-        if (name?.trim() && name.trim() !== habit.name) save(() => data.renameHabit(habit.id, name));
-      } }),
-      el("button", { type: "button", className: "mini danger", textContent: "Delete", "data-key": `del-${habit.id}`, onclick: () => {
-        const copy = { ...habit };
-        save(() => data.removeHabit(habit.id));
-        toast("Habit deleted", { label: "Undo", run: () => save(() => data.restoreItem("habits", copy)) });
-      } })
+      el("button", {
+        type: "button",
+        className: "mini",
+        textContent: "Edit",
+        "data-key": `edit-${habit.id}`,
+        onclick: () => {
+          const name = window.prompt("Edit habit name:", habit.name || "");
+          if (name?.trim() && name.trim() !== habit.name) save(() => data.renameHabit(habit.id, name));
+        }
+      }),
+      el("button", {
+        type: "button",
+        className: "mini danger",
+        textContent: "Delete",
+        "data-key": `del-${habit.id}`,
+        onclick: () => {
+          const copy = { ...habit };
+          save(() => data.removeHabit(habit.id));
+          toast("Habit deleted", { label: "Undo", run: () => save(() => data.restoreItem("habits", copy)) });
+        }
+      })
     ])
   ]);
 }
 
 function renderHabits() {
   const list = $("habitsList");
+  if (!list) return;
   keepFocus(list, () => {
     if (!state.loaded.habits) list.replaceChildren(el("li", { className: "empty", textContent: "Loading habits…" }));
     else if (!state.habits.length) list.replaceChildren(el("li", { className: "empty", textContent: "No habits tracked yet." }));
@@ -377,12 +424,14 @@ function noteRow(note) {
         type: "button",
         className: "mini",
         textContent: note.pinned ? "Unpin" : "Pin",
+        "data-key": `pin-note-${note.id}`,
         onclick: () => save(() => data.togglePinNote(note))
       }),
       el("button", {
         type: "button",
         className: "mini",
         textContent: "Edit",
+        "data-key": `edit-note-${note.id}`,
         onclick: () => {
           state.editingNoteId = note.id;
           if ($("noteTitleInput")) $("noteTitleInput").value = note.title || "";
@@ -397,6 +446,7 @@ function noteRow(note) {
         type: "button",
         className: "mini danger",
         textContent: "Delete",
+        "data-key": `del-note-${note.id}`,
         onclick: () => {
           const copy = { ...note };
           save(() => data.removeNote(note.id));
@@ -449,11 +499,14 @@ function recap() {
 
 function download(filename, type, content) {
   const url = URL.createObjectURL(new Blob([content], { type }));
-  el("a", { href: url, download: filename }).click();
+  const link = el("a", { href: url, download: filename });
+  document.body.append(link);
+  link.click();
+  link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-$("copyPlanBtn").addEventListener("click", async () => {
+$("copyPlanBtn")?.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(recap());
     toast("Plan copied");
@@ -462,20 +515,20 @@ $("copyPlanBtn").addEventListener("click", async () => {
   }
 });
 
-$("whatsappShareBtn").addEventListener("click", () => {
+$("whatsappShareBtn")?.addEventListener("click", () => {
   window.open(`https://wa.me/?text=${encodeURIComponent(recap())}`, "_blank", "noopener,noreferrer");
 });
 
 function fillReport() {
-  $("printReport").textContent = recap();
+  if ($("printReport")) $("printReport").textContent = recap();
 }
 window.addEventListener("beforeprint", fillReport);
-$("downloadPdfBtn").addEventListener("click", () => {
+$("downloadPdfBtn")?.addEventListener("click", () => {
   fillReport();
   window.print();
 });
 
-$("icsBtn").addEventListener("click", () => {
+$("icsBtn")?.addEventListener("click", () => {
   const ics = buildIcs(state.tasks, new Date());
   if (!ics.includes("BEGIN:VEVENT")) return toast("No open, dated missions to export.");
   download(`noaman-plan-${state.today}.ics`, "text/calendar", ics);
@@ -483,7 +536,7 @@ $("icsBtn").addEventListener("click", () => {
 
 const ready = () => state.loaded.tasks && state.loaded.habits && !state.fromCache && navigator.onLine;
 
-$("backupBtn").addEventListener("click", () => {
+$("backupBtn")?.addEventListener("click", () => {
   if (!ready()) return toast("Connect and wait for SYNCED, then try again.");
   const body = {
     app: "noaman-plan",
@@ -496,9 +549,9 @@ $("backupBtn").addEventListener("click", () => {
   download(`noaman-plan-backup-${state.today}.json`, "application/json", JSON.stringify(body, null, 2));
 });
 
-$("restoreBtn").addEventListener("click", () => $("restoreInput").click());
-$("restoreInput").addEventListener("change", async (e) => {
-  const file = e.target.files[0];
+$("restoreBtn")?.addEventListener("click", () => $("restoreInput")?.click());
+$("restoreInput")?.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
   e.target.value = "";
   if (!file) return;
   if (!ready()) return toast("Connect and wait for SYNCED, then try again.");
@@ -514,16 +567,17 @@ $("restoreInput").addEventListener("change", async (e) => {
   }
 });
 
-$("logoutBtn").addEventListener("click", async () => {
-  $("logoutBtn").disabled = true;
+$("logoutBtn")?.addEventListener("click", async () => {
+  const btn = $("logoutBtn");
+  if (btn) btn.disabled = true;
   try {
     stopReminderWatcher?.();
     stopReminderWatcher = null;
     const left = await data.logout(() => window.confirm("Some changes have not synced and will be lost. Log out anyway?"));
-    if (!left) $("logoutBtn").disabled = false;
+    if (!left && btn) btn.disabled = false;
   } catch (err) {
     fail(err);
-    $("logoutBtn").disabled = false;
+    if (btn) btn.disabled = false;
   }
 });
 
@@ -536,29 +590,36 @@ $("enableNotifyBtn")?.addEventListener("click", async () => {
   toast(permission === "granted" ? "Browser alerts enabled" : "Browser alerts not enabled");
 });
 
-$("taskForm").addEventListener("submit", (e) => {
+$("taskForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
-  const title = $("taskTitleInput").value.trim();
+  const title = $("taskTitleInput")?.value.trim() || "";
   if (!title) return;
-  const repeat = $("taskRepeatInput").value;
-  let dueDate = $("taskDateInput").value;
-  if (!dueDate && (state.view === "today" || repeat !== "none" || $("taskTimeInput").value)) dueDate = state.today;
-  const task = { title, dueDate, dueTime: $("taskTimeInput").value, repeat, priority: $("taskPriorityInput").value };
+  const repeat = $("taskRepeatInput")?.value || "none";
+  const dueTime = $("taskTimeInput")?.value || "";
+  let dueDate = $("taskDateInput")?.value || "";
+  if (!dueDate && (state.view === "today" || repeat !== "none" || dueTime)) dueDate = state.today;
+  const task = {
+    title,
+    dueDate,
+    dueTime,
+    repeat,
+    priority: $("taskPriorityInput")?.value || "normal"
+  };
   save(() => data.addTask(task));
   if (!filterTasks([task], state).length) toast(dueDate ? `Added for ${dayLabel(dueDate)}` : "Added with no date. See All.");
-  $("taskTitleInput").value = "";
-  $("taskTimeInput").value = "";
-  $("taskRepeatInput").value = "none";
-  $("taskPriorityInput").value = "normal";
-  $("taskDateInput").value = state.date;
+  if ($("taskTitleInput")) $("taskTitleInput").value = "";
+  if ($("taskTimeInput")) $("taskTimeInput").value = "";
+  if ($("taskRepeatInput")) $("taskRepeatInput").value = "none";
+  if ($("taskPriorityInput")) $("taskPriorityInput").value = "normal";
+  if ($("taskDateInput")) $("taskDateInput").value = state.date;
 });
 
-$("habitForm").addEventListener("submit", (e) => {
+$("habitForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
-  const name = $("habitNameInput").value.trim();
+  const name = $("habitNameInput")?.value.trim() || "";
   if (!name) return;
   save(() => data.addHabit(name));
-  $("habitNameInput").value = "";
+  if ($("habitNameInput")) $("habitNameInput").value = "";
 });
 
 $("noteForm")?.addEventListener("submit", (e) => {
@@ -586,26 +647,27 @@ $("noteSearchInput")?.addEventListener("input", (e) => {
   renderNotes();
 });
 
-$("viewTabs").addEventListener("click", (e) => {
-  const view = e.target.dataset.view;
+$("viewTabs")?.addEventListener("click", (e) => {
+  const tab = e.target.closest("[data-view]");
+  const view = tab?.dataset.view;
   if (!view) return;
   state.view = view;
   state.date = "";
   state.editing = "";
-  $("taskDateInput").value = "";
+  if ($("taskDateInput")) $("taskDateInput").value = "";
   renderCalendar();
   renderTasks();
   renderTimetable();
 });
 
-$("searchInput").addEventListener("input", (e) => {
+$("searchInput")?.addEventListener("input", (e) => {
   state.search = e.target.value;
   renderTasks();
 });
 
-$("clearDateFilterBtn").addEventListener("click", () => {
+$("clearDateFilterBtn")?.addEventListener("click", () => {
   state.date = "";
-  $("taskDateInput").value = "";
+  if ($("taskDateInput")) $("taskDateInput").value = "";
   renderCalendar();
   renderTasks();
   renderTimetable();
@@ -615,8 +677,8 @@ function shiftMonth(step) {
   month = new Date(month.getFullYear(), month.getMonth() + step, 1, 12);
   renderCalendar();
 }
-$("prevMonthBtn").addEventListener("click", () => shiftMonth(-1));
-$("nextMonthBtn").addEventListener("click", () => shiftMonth(1));
+$("prevMonthBtn")?.addEventListener("click", () => shiftMonth(-1));
+$("nextMonthBtn")?.addEventListener("click", () => shiftMonth(1));
 
 // N = new mission, / = search.
 document.addEventListener("keydown", (e) => {
@@ -644,7 +706,7 @@ renderAll();
 data.initPlannerApp({
   onUserReady: (user) => {
     state.athlete = user.displayName || user.email?.split("@")[0] || "Athlete";
-    $("userBadge").textContent = state.athlete;
+    if ($("userBadge")) $("userBadge").textContent = state.athlete;
     stopReminderWatcher?.();
     stopReminderWatcher = data.startReminderWatcher(
       () => state.tasks,
@@ -681,4 +743,8 @@ data.initPlannerApp({
   }
 });
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(console.warn);
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(console.warn);
+  });
+}
